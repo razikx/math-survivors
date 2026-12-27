@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { speakMathPrompt, stopSpeaking } from '../game/audio';
+import { formatSpokenPrompt, speakMathPrompt, stopSpeaking } from '../game/audio';
 import { PACING } from '../game/config';
 import { canAcceptMathInput, createAntiMashState, triggerWrongFeedback } from '../game/rules';
 import type { InputMode, MathProblem, TimerSetting } from '../math/types';
@@ -12,6 +12,7 @@ interface Props {
   voiceReadAloud: boolean;
   showHint: boolean;
   disabled: boolean;
+  onToggleVoice: () => void;
   onResolved: (correct: boolean, elapsedMs: number) => void;
 }
 
@@ -24,6 +25,7 @@ export function MathConsole({
   voiceReadAloud,
   showHint,
   disabled,
+  onToggleVoice,
   onResolved,
 }: Props) {
   const [numpadEntry, setNumpadEntry] = useState('');
@@ -37,6 +39,8 @@ export function MathConsole({
   const revealTimeoutRef = useRef<number | null>(null);
   const unlockTimeoutRef = useRef<number | null>(null);
   const resolvedRef = useRef(false);
+
+  const spokenText = problem.spokenPrompt || formatSpokenPrompt(problem.prompt);
 
   // Reset per problem only — pause/TTS toggles must not cancel an in-flight reveal
   useEffect(() => {
@@ -55,11 +59,14 @@ export function MathConsole({
     };
   }, [problem.id]);
 
+  // Speak on new problem when TTS is active; cancel immediately on pause or mute
   useEffect(() => {
     if (voiceReadAloud && !disabled) {
-      speakMathPrompt(problem.spokenPrompt, true);
+      speakMathPrompt(spokenText, true);
+    } else {
+      stopSpeaking();
     }
-  }, [problem.id, problem.spokenPrompt, voiceReadAloud, disabled]);
+  }, [problem.id, spokenText, voiceReadAloud, disabled]);
 
   useEffect(() => {
     return () => {
@@ -69,6 +76,7 @@ export function MathConsole({
 
   const triggerWrong = (pickedValue: number | null) => {
     if (resolvedRef.current) return;
+    stopSpeaking();
     const now = Date.now();
     antiMashRef.current = triggerWrongFeedback(now);
     setWrongTileValue(pickedValue);
@@ -118,6 +126,7 @@ export function MathConsole({
     const now = Date.now();
     if (!canAcceptMathInput(antiMashRef.current, now)) return;
 
+    stopSpeaking();
     const elapsed = now - problemStartRef.current;
     if (value === problem.answer) {
       resolvedRef.current = true;
@@ -129,59 +138,77 @@ export function MathConsole({
 
   const handleNumpadDigit = (digit: string) => {
     if (disabled || revealing || locked) return;
-    if (numpadEntry.length < 3) {
+    if (numpadEntry.length < 4) {
       setNumpadEntry(numpadEntry + digit);
     }
   };
 
   const handleNumpadSubmit = () => {
     if (disabled || revealing || locked || numpadEntry.length === 0) return;
-    const parsed = Number(numpadEntry);
+    const parsed = Number.parseInt(numpadEntry, 10);
     if (Number.isInteger(parsed)) {
       submitAnswer(parsed);
     }
   };
 
-  const shouldDisplayHint = showHint || problem.grade === 'K' || problem.hint.kind === 'count';
+  const handleSpeakerTap = () => {
+    if (voiceReadAloud) {
+      speakMathPrompt(spokenText, true);
+    } else {
+      onToggleVoice();
+      speakMathPrompt(spokenText, true);
+    }
+  };
+
+  const shouldDisplayHint =
+    showHint || revealing || problem.grade === 'K' || problem.hint.kind === 'count';
+
+  // Render inline glowing slot for Number Pad mode
+  const renderPromptEquation = () => {
+    if (revealing) {
+      return <span>{problem.solvedDisplay}</span>;
+    }
+    if (inputMode === 'numpad' && problem.prompt.indexOf('?') !== -1) {
+      const idx = problem.prompt.indexOf('?');
+      const before = problem.prompt.slice(0, idx);
+      const after = problem.prompt.slice(idx + 1);
+      return (
+        <>
+          <span>{before}</span>
+          <span className="numpad-slot" aria-live="polite">
+            {numpadEntry || '?'}
+          </span>
+          <span>{after}</span>
+        </>
+      );
+    }
+    return <span>{problem.prompt}</span>;
+  };
 
   return (
     <section className="math-console" aria-label="Math command console">
       <div className="console-inner">
         <div className={revealing ? 'math-prompt-bar math-prompt-reveal' : 'math-prompt-bar'}>
-          {voiceReadAloud && (
-            <button
-              type="button"
-              className="tts-btn"
-              onClick={() => speakMathPrompt(problem.spokenPrompt, true)}
-              aria-label="Read math problem aloud"
-            >
-              🔊
-            </button>
-          )}
+          <button
+            type="button"
+            className={voiceReadAloud ? 'tts-btn tts-btn-active' : 'tts-btn'}
+            onClick={handleSpeakerTap}
+            aria-label={voiceReadAloud ? 'Replay math prompt aloud' : 'Turn on voice read-aloud'}
+            title={voiceReadAloud ? 'Replay aloud' : 'Read aloud'}
+          >
+            {voiceReadAloud ? '🔊' : '🔇'}
+          </button>
 
-          {revealing ? (
-            <div className="reveal-content" role="status" aria-live="polite">
-              <span className="reveal-equation">{problem.solvedDisplay}</span>
-              <TenFrameHint hint={problem.hint} revealMissing={true} />
+          <div className="prompt-content">
+            <div className="prompt-equation" aria-live="polite">
+              {renderPromptEquation()}
             </div>
-          ) : (
-            <div className="prompt-content">
-              <div className="prompt-equation">
-                {problem.prompt}
-                {inputMode === 'numpad' && (
-                  <span className="numpad-slot">{numpadEntry || '_'}</span>
-                )}
-              </div>
-              {shouldDisplayHint && <TenFrameHint hint={problem.hint} revealMissing={false} />}
-            </div>
-          )}
+            {shouldDisplayHint && <TenFrameHint hint={problem.hint} revealMissing={revealing} />}
+          </div>
 
-          {timerSec !== null && !revealing && (
-            <div className="timer-track" aria-label="Question timer">
-              <div
-                className={timerPct <= 30 ? 'timer-fill timer-fill-low' : 'timer-fill'}
-                style={{ width: timerPct + '%' }}
-              />
+          {timerSec !== null && (
+            <div className="timer-track" aria-hidden="true">
+              <div className="timer-fill" style={{ width: timerPct + '%' }} />
             </div>
           )}
         </div>
@@ -230,12 +257,13 @@ export function MathConsole({
               className="num-key num-key-back"
               disabled={disabled || locked || revealing}
               onClick={() => setNumpadEntry(numpadEntry.slice(0, -1))}
+              aria-label="Backspace"
             >
               ⌫
             </button>
             <button
               type="button"
-              className="num-key"
+              className="num-key num-key-zero"
               disabled={disabled || locked || revealing}
               onClick={() => handleNumpadDigit('0')}
             >

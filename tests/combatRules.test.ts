@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAutoPilotVelocity } from '../src/game/ai';
-import { PACING } from '../src/game/config';
+import { PACING, SHIP_ORDER, SHIPS } from '../src/game/config';
 import { ObjectPool, type Poolable } from '../src/game/pools';
 import {
   applyShieldDamage,
@@ -8,14 +8,16 @@ import {
   canAcceptMathInput,
   createAntiMashState,
   triggerWrongFeedback,
+  xpThresholdForLevel,
 } from '../src/game/rules';
 import {
   applyUpgradeToLoadout,
   createInitialLoadout,
   rollUpgradeOptions,
+  UPGRADE_IDS,
 } from '../src/game/upgrades';
 
-describe('Anti-Mash Lockout, Shields & Overdrive Rules', () => {
+describe('Anti-Mash Lockout, Shields, Overdrive & Phase 2 XP Pacing', () => {
   it('enforces 800ms anti-mash lockout and 1500ms visual reveal on wrong answers', () => {
     const initial = createAntiMashState();
     expect(canAcceptMathInput(initial, 1000)).toBe(true);
@@ -52,10 +54,20 @@ describe('Anti-Mash Lockout, Shields & Overdrive Rules', () => {
     expect(fast.xpGain).toBe(PACING.BASE_SOLVE_XP * 2);
     expect(fast.speedBonus).toBe(true);
   });
+
+  it('uses Phase 2 doubled XP thresholds (190 / 260 / 330) for 4-6 answer upgrade pacing', () => {
+    expect(PACING.BASE_XP_TO_LEVEL).toBe(190);
+    expect(PACING.XP_LEVEL_GROWTH).toBe(70);
+    expect(xpThresholdForLevel(1)).toBe(190);
+    expect(xpThresholdForLevel(2)).toBe(260);
+    expect(xpThresholdForLevel(3)).toBe(330);
+  });
 });
 
-describe('Upgrades, Lv3 Super Weapon Evolutions, Pools & AI', () => {
-  it('triggers Lv3 Super Weapon Evolution when stacking a weapon to level 3', () => {
+describe('Upgrades, Lv3 Super Weapon Evolutions, 4 Ships, Pools & AI', () => {
+  it('supports all 9 upgrades and triggers Lv3 Super Weapon Evolution', () => {
+    expect(UPGRADE_IDS).toHaveLength(9);
+
     let loadout = createInitialLoadout('interceptor');
     expect(loadout.plasma).toBe(1);
 
@@ -73,6 +85,26 @@ describe('Upgrades, Lv3 Super Weapon Evolutions, Pools & AI', () => {
     const step3 = applyUpgradeToLoadout(loadout, 'plasma');
     expect(step3.nextLoadout.plasma).toBe(3);
     expect(step3.evolvedName).toBe('Hyperion Beam');
+
+    // Shield Recharge is repeatable and restores a shield
+    const shieldApplied = applyUpgradeToLoadout(loadout, 'shield');
+    expect(shieldApplied.restoreShield).toBe(true);
+    expect(shieldApplied.evolvedName).toBeNull();
+  });
+
+  it('initializes all 4 ships with expected starter weapons (including Mech Carrier drone)', () => {
+    expect(SHIP_ORDER).toEqual(['interceptor', 'cruiser', 'comet', 'carrier']);
+    expect(SHIPS.interceptor.unlockCost).toBe(0);
+    expect(SHIPS.cruiser.unlockCost).toBe(60);
+    expect(SHIPS.comet.unlockCost).toBe(120);
+    expect(SHIPS.carrier.unlockCost).toBe(200);
+
+    const cometLoadout = createInitialLoadout('comet');
+    expect(cometLoadout.missiles).toBe(1);
+
+    const carrierLoadout = createInitialLoadout('carrier');
+    expect(carrierLoadout.plasma).toBe(1);
+    expect(carrierLoadout.drones).toBe(1);
   });
 
   it('enforces fixed-capacity object pools with zero overflow', () => {

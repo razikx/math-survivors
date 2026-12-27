@@ -1,9 +1,10 @@
-import type { GradeBand, OpMode, TimerSetting } from './types';
+import type { GradeBand, InputMode, OpMode, TimerSetting } from './types';
 
 export interface ClassroomOverrides {
   grade?: GradeBand;
   timerSec?: TimerSetting;
   opMode?: OpMode;
+  inputMode?: InputMode;
 }
 
 export function parseClassroomParams(search: string): ClassroomOverrides {
@@ -68,6 +69,18 @@ export function parseClassroomParams(search: string): ClassroomOverrides {
       break;
     case 'mixed':
       result.opMode = 'mixed';
+      break;
+    default:
+      break;
+  }
+
+  const rawInput = (params.get('input') || '').trim().toLowerCase();
+  switch (rawInput) {
+    case 'numpad':
+      result.inputMode = 'numpad';
+      break;
+    case 'tiles':
+      result.inputMode = 'tiles';
       break;
     default:
       break;

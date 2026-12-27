@@ -278,7 +278,7 @@ export function ParentDashboard({
                 analytics, accounts, or logins.
               </p>
               <p>
-                All math progress, mastery stats, preset callsigns (Comet, Nova, Bolt), and parent
+                All math progress, mastery stats, preset callsigns (Comet, Nova, Bolt, Spark, Orbit, Blaze), and parent
                 settings stay 100% offline in local storage on this device.
               </p>
               <p className="privacy-meta">

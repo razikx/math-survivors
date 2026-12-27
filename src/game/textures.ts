@@ -38,7 +38,43 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 3. Scout Drone (emerald-coral alien triangle)
+  // 3. Speed Comet (razor-fast orange-gold delta dart)
+  {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xc2410c, 1);
+    g.fillTriangle(24, 2, 44, 40, 4, 40);
+    g.fillStyle(0xfb923c, 1);
+    g.fillTriangle(24, 1, 34, 34, 14, 34);
+    g.lineStyle(2, 0xfef08a, 0.95);
+    g.strokeTriangle(24, 1, 34, 34, 14, 34);
+    g.fillStyle(0x0f172a, 1);
+    g.fillCircle(24, 20, 4);
+    g.fillStyle(0xfef08a, 1);
+    g.fillTriangle(18, 38, 30, 38, 24, 47);
+    g.generateTexture('ship-comet', 48, 48);
+    g.destroy();
+  }
+
+  // 4. Mech Carrier (emerald-cyan twin-bay drone carrier)
+  {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x065f46, 1);
+    g.fillRect(4, 14, 14, 26);
+    g.fillRect(34, 14, 14, 26);
+    g.fillStyle(0x34d399, 1);
+    g.fillTriangle(26, 4, 44, 36, 8, 36);
+    g.lineStyle(2, 0x38bdf8, 0.95);
+    g.strokeTriangle(26, 4, 44, 36, 8, 36);
+    g.fillStyle(0x0f172a, 1);
+    g.fillCircle(26, 22, 6);
+    g.fillStyle(0x38bdf8, 1);
+    g.fillCircle(11, 24, 3);
+    g.fillCircle(41, 24, 3);
+    g.generateTexture('ship-carrier', 52, 52);
+    g.destroy();
+  }
+
+  // 5. Scout Drone
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xfb7185, 1);
@@ -51,7 +87,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 4. Drift Asteroid (faceted slate-amber rock)
+  // 6. Drift Asteroid
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x475569, 1);
@@ -65,7 +101,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 5. Pulse Saucer (violet orbiter)
+  // 7. Pulse Saucer
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x7c3aed, 1);
@@ -78,24 +114,58 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 6. Galaxy 1 Boss: Nebula Dreadnought
+  // 8a. Galaxy 1 Boss: Asteroid Dreadnought
+  {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x78350f, 1);
+    g.fillRect(10, 16, 76, 46);
+    g.fillStyle(0xf59e0b, 1);
+    g.fillTriangle(48, 88, 92, 24, 4, 24);
+    g.lineStyle(3, 0xfef08a, 0.95);
+    g.strokeTriangle(48, 88, 92, 24, 4, 24);
+    g.fillStyle(0xfb7185, 1);
+    g.fillCircle(48, 42, 14);
+    g.fillStyle(0xfef08a, 1);
+    g.fillCircle(48, 42, 6);
+    g.generateTexture('enemy-boss-asteroid', 96, 92);
+    g.destroy();
+  }
+
+  // 8b. Galaxy 2 Boss: Nebula Leviathan
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x4c1d95, 1);
     g.fillTriangle(48, 86, 92, 24, 4, 24);
     g.fillStyle(0x9333ea, 1);
     g.fillRect(18, 16, 60, 40);
-    g.lineStyle(3, 0xfacc15, 0.95);
+    g.lineStyle(3, 0x22d3ee, 0.95);
     g.strokeTriangle(48, 86, 92, 24, 4, 24);
-    g.fillStyle(0xfb7185, 1);
+    g.fillStyle(0xf472b6, 1);
     g.fillCircle(48, 42, 13);
-    g.fillStyle(0xfef08a, 1);
+    g.fillStyle(0x67e8f9, 1);
     g.fillCircle(48, 42, 6);
-    g.generateTexture('enemy-boss', 96, 92);
+    g.generateTexture('enemy-boss-nebula', 96, 92);
     g.destroy();
   }
 
-  // 7. Player plasma bolt
+  // 8c. Galaxy 3 Boss: Prism Overlord
+  {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x0e7490, 1);
+    g.fillTriangle(48, 6, 92, 46, 48, 88);
+    g.fillTriangle(48, 6, 4, 46, 48, 88);
+    g.fillStyle(0x22d3ee, 1);
+    g.fillTriangle(48, 14, 78, 46, 48, 78);
+    g.fillTriangle(48, 14, 18, 46, 48, 78);
+    g.lineStyle(3, 0xc084fc, 0.95);
+    g.strokeTriangle(48, 14, 78, 46, 18, 46);
+    g.fillStyle(0xfef08a, 1);
+    g.fillCircle(48, 46, 10);
+    g.generateTexture('enemy-boss-crystal', 96, 92);
+    g.destroy();
+  }
+
+  // 9. Player plasma bolt
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x22d3ee, 1);
@@ -106,7 +176,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 8. Evolved Hyperion Beam bolt
+  // 10. Evolved Hyperion Beam bolt
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xfacc15, 0.95);
@@ -119,7 +189,19 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 9. Star Missile
+  // 11. Frost Beam bolt
+  {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x38bdf8, 0.95);
+    g.fillTriangle(8, 0, 15, 10, 8, 20);
+    g.fillTriangle(8, 0, 1, 10, 8, 20);
+    g.fillStyle(0xe0f2fe, 1);
+    g.fillCircle(8, 10, 3);
+    g.generateTexture('bolt-frost', 16, 20);
+    g.destroy();
+  }
+
+  // 12. Star Missile
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xfb923c, 1);
@@ -130,7 +212,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 10. Enemy pulse bolt
+  // 13. Enemy pulse bolt
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xfb7185, 1);
@@ -141,7 +223,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 11. Orbiting Shield Drone orb
+  // 14. Orbiting Shield Drone orb
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0x38bdf8, 0.95);
@@ -152,7 +234,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 12. Golden XP Star Gem
+  // 15. Golden XP Star Gem
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xfacc15, 1);
@@ -164,7 +246,7 @@ export function generateArenaTextures(scene: Phaser.Scene): void {
     g.destroy();
   }
 
-  // 13. Particle dot
+  // 16. Particle dot
   {
     const g = scene.make.graphics({ x: 0, y: 0 }, false);
     g.fillStyle(0xffffff, 1);

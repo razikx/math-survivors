@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-survivors-v1';
+const CACHE_NAME = 'math-survivors-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

@@ -1,5 +1,6 @@
 import type { ShipId } from '../storage/storage';
 import { PACING, SHIPS, type UpgradeId } from './config';
+import { getMissionConfig, type GalaxyId, type MissionId } from './galaxies';
 import { createInitialLoadout, type UpgradeOption, type WeaponLoadout } from './upgrades';
 
 export type GamePhase = 'TITLE' | 'PLAYING' | 'UPGRADE_PICK' | 'VICTORY' | 'DEFEAT';
@@ -7,6 +8,11 @@ export type GamePhase = 'TITLE' | 'PLAYING' | 'UPGRADE_PICK' | 'VICTORY' | 'DEFE
 export interface ArenaSnapshot {
   phase: GamePhase;
   shipId: ShipId;
+  galaxyId: GalaxyId;
+  missionId: MissionId;
+  missionName: string;
+  bossName: string;
+  bossIntroBanner: { name: string; subtitle: string; nonce: number } | null;
   wave: number;
   maxWaves: number;
   shields: number;
@@ -29,7 +35,7 @@ export interface ArenaSnapshot {
 }
 
 export interface SceneCommandHandlers {
-  startRun(shipId: ShipId, screenShake: boolean): void;
+  startRun(shipId: ShipId, missionId: MissionId, screenShake: boolean): void;
   onMathCorrect(isFastBonus: boolean): void;
   onMathWrong(): void;
   applyUpgrade(upgradeId: UpgradeId): void;
@@ -40,13 +46,22 @@ export interface SceneCommandHandlers {
 
 type SnapshotListener = (snapshot: ArenaSnapshot) => void;
 
-export function createInitialSnapshot(shipId: ShipId = 'interceptor'): ArenaSnapshot {
+export function createInitialSnapshot(
+  shipId: ShipId = 'interceptor',
+  missionId: MissionId = 'ab_1',
+): ArenaSnapshot {
   const ship = SHIPS[shipId];
+  const mission = getMissionConfig(missionId);
   return {
     phase: 'TITLE',
     shipId,
+    galaxyId: mission.galaxyId,
+    missionId: mission.id,
+    missionName: mission.name,
+    bossName: mission.boss.name,
+    bossIntroBanner: null,
     wave: 1,
-    maxWaves: PACING.MAX_WAVES,
+    maxWaves: mission.waves,
     shields: ship.maxShields,
     maxShields: ship.maxShields,
     overdriveActive: false,
@@ -68,10 +83,10 @@ export function createInitialSnapshot(shipId: ShipId = 'interceptor'): ArenaSnap
 }
 
 export class ArenaBridge {
-  private snapshot: ArenaSnapshot = createInitialSnapshot('interceptor');
+  private snapshot: ArenaSnapshot = createInitialSnapshot('interceptor', 'ab_1');
   private readonly listeners = new Set<SnapshotListener>();
   private sceneHandlers: SceneCommandHandlers | null = null;
-  private pendingStart: { shipId: ShipId; screenShake: boolean } | null = null;
+  private pendingStart: { shipId: ShipId; missionId: MissionId; screenShake: boolean } | null = null;
 
   getSnapshot(): ArenaSnapshot {
     return this.snapshot;
@@ -94,7 +109,7 @@ export class ArenaBridge {
     if (this.pendingStart) {
       const pending = this.pendingStart;
       this.pendingStart = null;
-      handlers.startRun(pending.shipId, pending.screenShake);
+      handlers.startRun(pending.shipId, pending.missionId, pending.screenShake);
     }
   }
 
@@ -102,11 +117,11 @@ export class ArenaBridge {
     this.sceneHandlers = null;
   }
 
-  startRun(shipId: ShipId, screenShake: boolean): void {
+  startRun(shipId: ShipId, missionId: MissionId = 'ab_1', screenShake = true): void {
     if (this.sceneHandlers) {
-      this.sceneHandlers.startRun(shipId, screenShake);
+      this.sceneHandlers.startRun(shipId, missionId, screenShake);
     } else {
-      this.pendingStart = { shipId, screenShake };
+      this.pendingStart = { shipId, missionId, screenShake };
     }
   }
 
@@ -134,7 +149,7 @@ export class ArenaBridge {
     if (this.sceneHandlers) {
       this.sceneHandlers.returnToTitle();
     } else {
-      this.emitSnapshot(createInitialSnapshot(this.snapshot.shipId));
+      this.emitSnapshot(createInitialSnapshot(this.snapshot.shipId, this.snapshot.missionId));
     }
   }
 }

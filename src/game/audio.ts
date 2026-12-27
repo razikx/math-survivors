@@ -4,6 +4,9 @@ class SoundEngine {
 
   setMuted(muted: boolean): void {
     this.muted = muted;
+    if (muted) {
+      stopSpeaking();
+    }
   }
 
   isMuted(): boolean {
@@ -102,11 +105,68 @@ class SoundEngine {
 
 export const soundEngine = new SoundEngine();
 
+// Convert symbolic math prompt strings into clear, child-friendly spoken English.
+export function formatSpokenPrompt(prompt: string): string {
+  const trimmed = prompt.trim();
+  if (!trimmed) return '';
+
+  const trailingEq = trimmed.match(/^(.+?)\s*=\s*\?$/);
+  if (trailingEq) {
+    const expr = trailingEq[1]
+      .replace(/\+/g, ' plus ')
+      .replace(/[−-]/g, ' minus ')
+      .replace(/[×*]/g, ' times ')
+      .replace(/[÷/]/g, ' divided by ')
+      .replace(/\?/g, ' what number ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    return 'What is ' + expr + '?';
+  }
+
+  const converted = trimmed
+    .replace(/\+/g, ' plus ')
+    .replace(/[−-]/g, ' minus ')
+    .replace(/[×*]/g, ' times ')
+    .replace(/[÷/]/g, ' divided by ')
+    .replace(/=/g, ' equals ')
+    .replace(/\?/g, ' what number ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return converted.charAt(converted.length - 1) === '?' ? converted : converted + '?';
+}
+
+function selectOnDeviceVoice(): SpeechSynthesisVoice | null {
+  try {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    for (let i = 0; i < voices.length; i += 1) {
+      const v = voices[i];
+      if (v.localService === true && /^en/i.test(v.lang)) {
+        return v;
+      }
+    }
+    for (let i = 0; i < voices.length; i += 1) {
+      if (voices[i].localService !== false && /^en/i.test(voices[i].lang)) return voices[i];
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function speakMathPrompt(text: string, enabled: boolean): void {
-  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (!enabled || !text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
+    const localVoice = selectOnDeviceVoice();
+    if (localVoice) {
+      utterance.voice = localVoice;
+      utterance.lang = localVoice.lang;
+    } else {
+      utterance.lang = 'en-US';
+    }
     utterance.rate = 0.94;
     utterance.pitch = 1.05;
     window.speechSynthesis.speak(utterance);

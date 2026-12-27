@@ -58,21 +58,47 @@ function renderTenFrame(cells: FrameCell[], keyPrefix: string) {
 
 export function TenFrameHint({ hint, revealMissing = false }: Props) {
   if (hint.kind === 'array' || hint.kind === 'groups') {
-    const rows = Math.min(5, Math.max(1, hint.kind === 'array' ? hint.rows : hint.groups));
-    const cols = Math.min(6, Math.max(1, hint.kind === 'array' ? hint.cols : hint.perGroup));
-    const w = cols * 16 + 12;
-    const h = rows * 14 + 10;
+    const rawRows = hint.kind === 'array' ? hint.rows : hint.groups;
+    const rawCols = hint.kind === 'array' ? hint.cols : hint.perGroup;
+
+    // Compact cluster badge when grid exceeds 10x10 so console never crowds
+    if (rawRows > 10 || rawCols > 10) {
+      return (
+        <div className="hint-strip">
+          <span className="hint-cluster-pill">
+            {rawRows} groups of {rawCols}
+          </span>
+        </div>
+      );
+    }
+
+    const rows = Math.max(1, rawRows);
+    const cols = Math.max(1, rawCols);
+    const dense = rows > 5 || cols > 6;
+    const stepX = dense ? 10 : 15;
+    const stepY = dense ? 9 : 13;
+    const dotR = dense ? 3.2 : 4.5;
+    const padX = dense ? 8 : 11;
+    const padY = dense ? 7 : 10;
+    const w = (cols - 1) * stepX + padX * 2;
+    const h = (rows - 1) * stepY + padY * 2;
+
     return (
       <div className="hint-strip">
-        <svg className="array-hint-svg" viewBox={'0 0 ' + w + ' ' + h} aria-label="Grouped dot hint">
+        <svg
+          className="array-hint-svg"
+          viewBox={'0 0 ' + w + ' ' + h}
+          role="img"
+          aria-label={rows + ' by ' + cols + ' dot array hint'}
+        >
           <rect x="1" y="1" width={w - 2} height={h - 2} rx="6" fill="#0B132B" stroke="#334155" strokeWidth="1.2" />
           {Array.from({ length: rows }).map((_, r) =>
             Array.from({ length: cols }).map((__, c) => (
               <circle
                 key={r + '-' + c}
-                cx={12 + c * 16}
-                cy={11 + r * 14}
-                r="4.5"
+                cx={padX + c * stepX}
+                cy={padY + r * stepY}
+                r={dotR}
                 fill={r % 2 === 0 ? '#38BDF8' : '#FBBF24'}
               />
             )),
@@ -84,7 +110,7 @@ export function TenFrameHint({ hint, revealMissing = false }: Props) {
 
   const allCells: FrameCell[] = [];
   if (hint.kind === 'count') {
-    for (let i = 0; i < Math.min(10, hint.count); i += 1) {
+    for (let i = 0; i < Math.min(20, hint.count); i += 1) {
       allCells.push({ kind: 'cyan' });
     }
   } else if (hint.kind === 'add') {

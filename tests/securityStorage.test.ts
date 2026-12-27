@@ -130,4 +130,14 @@ it('persists all 6 factKey formats through recordFactAttempt and sanitizeSaveDat
       expect(reloaded.profiles.comet.factStats[k]?.attempts).toBe(1);
     }
   });
+
+  it('rejects prototype keys in rosterIds and keeps only whitelisted preset callsigns', () => {
+    const clean = sanitizeSaveData({
+      version: 1,
+      activeProfileId: 'comet',
+      rosterIds: ['__proto__', 'constructor', 'toString', 'comet'],
+      profiles: {},
+    });
+    expect(clean.rosterIds).toEqual(['comet']);
+  });
 });
